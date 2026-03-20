@@ -1,0 +1,295 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ==================== USER & AUTH ====================
+
+enum Role {
+  ADMIN
+  CASHIER
+  WAREHOUSE
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(CASHIER)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sales            Sale[]
+  stockAdjustments StockAdjustment[]
+  stockBatches     StockBatch[]
+
+  @@map("users")
+}
+
+// ==================== PRODUCT & UNITS ====================
+
+model Category {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  products  Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id           Int      @id @default(autoincrement())
+  name         String
+  sku          String   @unique
+  barcode      String?  @unique
+  description  String?
+  baseUnit     String   // e.g., "piece", "kg", "meter"
+  stockQty     Float    @default(0) // current stock in base unit
+  reorderLevel Float    @default(0)
+  costPrice    Float    @default(0) // latest cost price per base unit
+  sellPrice    Float    @default(0) // default sell price per base unit
+  categoryId   Int?
+  location     String?  // warehouse shelf/location
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  category         Category?         @relation(fields: [categoryId], references: [id])
+  unitConversions  UnitConversion[]
+  stockBatches     StockBatch[]
+  saleItems        SaleItem[]
+  poItems          PurchaseOrderItem[]
+  stockAdjustments StockAdjustment[]
+
+  @@map("products")
+}
+
+model UnitConversion {
+  id        Int    @id @default(autoincrement())
+  productId Int
+  unitName  String // e.g., "bundle", "sako", "roll"
+  factor    Float  // how many base units = 1 of this unit
+  sellPrice Float? // optional price override for this unit
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, unitName])
+  @@map("unit_conversions")
+}
+
+// ==================== STOCK & INVENTORY ====================
+
+model StockBatch {
+  id           Int      @id @default(autoincrement())
+  productId    Int
+  batchRef     String?
+  qtyReceived  Float    // in base unit
+  qtyRemaining Float    // in base unit (for FIFO tracking)
+  unitCost     Float    // cost per base unit
+  poId         Int?
+  receivedBy   Int?
+  receivedAt   DateTime @default(now())
+
+  product       Product        @relation(fields: [productId], references: [id])
+  purchaseOrder PurchaseOrder? @relation(fields: [poId], references: [id])
+  receivedByUser User?         @relation(fields: [receivedBy], references: [id])
+
+  @@map("stock_batches")
+}
+
+enum AdjustmentReason {
+  DAMAGE
+  CORRECTION
+  SHRINKAGE
+  RETURN
+  OTHER
+}
+
+model StockAdjustment {
+  id         Int              @id @default(autoincrement())
+  productId  Int
+  qtyChange  Float            // positive = add, negative = deduct
+  reason     AdjustmentReason
+  notes      String?
+  adjustedBy Int
+  createdAt  DateTime         @default(now())
+
+  product    Product @relation(fields: [productId], references: [id])
+  adjustedByUser User @relation(fields: [adjustedBy], references: [id])
+
+  @@map("stock_adjustments")
+}
+
+// ==================== CUSTOMERS ====================
+
+model Customer {
+  id          Int      @id @default(autoincrement())
+  name        String
+  phone       String?
+  email       String?
+  address     String?
+  creditLimit Float    @default(0)
+  balanceDue  Float    @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sales Sale[]
+
+  @@map("customers")
+}
+
+// ==================== SALES ====================
+
+enum SaleStatus {
+  QUOTATION
+  SALES_ORDER
+  INVOICE
+  COMPLETED
+  VOID
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  GCASH
+  CREDIT
+  PARTIAL
+}
+
+model Sale {
+  id            Int           @id @default(autoincrement())
+  invoiceNo     String        @unique
+  customerId    Int?
+  cashierId     Int
+  subtotal      Float         @default(0)
+  discountAmount Float        @default(0)
+  discountPercent Float       @default(0)
+  taxAmount     Float         @default(0)
+  totalAmount   Float         @default(0)
+  paidAmount    Float         @default(0)
+  changeAmount  Float         @default(0)
+  status        SaleStatus    @default(INVOICE)
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  customer Customer? @relation(fields: [customerId], references: [id])
+  cashier  User      @relation(fields: [cashierId], references: [id])
+  items    SaleItem[]
+  payments Payment[]
+
+  @@map("sales")
+}
+
+model SaleItem {
+  id         Int    @id @default(autoincrement())
+  saleId     Int
+  productId  Int
+  unitName   String // the unit sold in (piece, bundle, kg, etc.)
+  qty        Float
+  unitPrice  Float  // price per selected unit
+  costPrice  Float  @default(0) // weighted avg cost per base unit at time of sale
+  discount   Float  @default(0)
+  total      Float
+  baseQty    Float  // actual qty deducted in base unit
+
+  sale    Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@map("sale_items")
+}
+
+model Payment {
+  id          Int           @id @default(autoincrement())
+  saleId      Int
+  method      PaymentMethod
+  amount      Float
+  referenceNo String?
+  notes       String?
+  createdAt   DateTime      @default(now())
+
+  sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+// ==================== SUPPLIERS & PURCHASING ====================
+
+model Supplier {
+  id           Int      @id @default(autoincrement())
+  name         String
+  contactPerson String?
+  phone        String?
+  email        String?
+  address      String?
+  paymentTerms String?  // e.g., "Net 30", "COD"
+  balanceDue   Float    @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  purchaseOrders   PurchaseOrder[]
+  supplierPayments SupplierPayment[]
+
+  @@map("suppliers")
+}
+
+enum POStatus {
+  DRAFT
+  SENT
+  PARTIAL
+  RECEIVED
+  CANCELLED
+}
+
+model PurchaseOrder {
+  id           Int      @id @default(autoincrement())
+  supplierId   Int
+  poNumber     String   @unique
+  status       POStatus @default(DRAFT)
+  totalAmount  Float    @default(0)
+  expectedDate DateTime?
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  supplier     Supplier            @relation(fields: [supplierId], references: [id])
+  items        PurchaseOrderItem[]
+  stockBatches StockBatch[]
+
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id          Int   @id @default(autoincrement())
+  poId        Int
+  productId   Int
+  unitName    String
+  qtyOrdered  Float
+  qtyReceived Float  @default(0)
+  unitCost    Float
+  total       Float
+
+  purchaseOrder PurchaseOrder @relation(fields: [poId], references: [id], onDelete: Cascade)
+  product       Product       @relation(fields: [productId], references: [id])
+
+  @@map("po_items")
+}
+
+model SupplierPayment {
+  id          Int      @id @default(autoincrement())
+  supplierId  Int
+  amount      Float
+  method      PaymentMethod
+  referenceNo String?
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+
+  @@map("supplier_payments")
+}

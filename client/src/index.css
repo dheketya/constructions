@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --color-primary: #2563eb;
+    --color-primary-rgb: 37, 99, 235;
+    --color-primary-dark: #1d4ed8;
+    --color-primary-light: #eff6ff;
+    --color-primary-200: #bfdbfe;
+    --color-primary-400: #60a5fa;
+    --color-secondary: #64748b;
+    --color-success: #16a34a;
+    --color-warning: #d97706;
+    --color-danger: #dc2626;
+    --color-bg: #f8fafc;
+    --color-sidebar: #1e293b;
+
+    --font-en: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-km: 'Siemreap', 'Noto Sans Khmer', sans-serif;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-bg);
+    color: #1e293b;
+  }
+
+  /* Font mode: English primary */
+  body.font-en {
+    font-family: var(--font-en);
+  }
+  body.font-en .km-text {
+    font-family: var(--font-km);
+  }
+
+  /* Font mode: Khmer primary */
+  body.font-km {
+    font-family: var(--font-km);
+  }
+  body.font-km .en-text {
+    font-family: var(--font-en);
+  }
+}
