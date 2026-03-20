@@ -116,34 +116,6 @@ export default function Layout() {
           </button>
         </div>
 
-        {/* Language toggle — hidden when collapsed on desktop */}
-        {(!collapsed || sidebarOpen) && (
-          <div className="px-2 pt-2 pb-1 flex-shrink-0">
-            <div className="flex bg-white/5 rounded-lg p-0.5">
-              <button
-                onClick={() => setMode('en-km')}
-                className={`flex-1 py-1 text-[11px] font-medium rounded-md transition-all ${
-                  mode === 'en-km'
-                    ? 'bg-[var(--color-primary)] text-white shadow-sm'
-                    : 'text-gray-400 hover:text-white'
-                }`}
-              >
-                <span className="en-text">EN</span> / <span className="km-text">ខ្មែរ</span>
-              </button>
-              <button
-                onClick={() => setMode('km-en')}
-                className={`flex-1 py-1 text-[11px] font-medium rounded-md transition-all ${
-                  mode === 'km-en'
-                    ? 'bg-[var(--color-primary)] text-white shadow-sm'
-                    : 'text-gray-400 hover:text-white'
-                }`}
-              >
-                <span className="km-text">ខ្មែរ</span> / <span className="en-text">EN</span>
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* Nav — scrollable */}
         <nav className="flex-1 p-2 space-y-0.5 overflow-y-auto overflow-x-hidden scrollbar-thin">
           {filteredGroups.map((group, gi) => {
@@ -234,6 +206,30 @@ export default function Layout() {
           <div>
             <h2 className="text-lg font-semibold text-gray-800 leading-tight">{pageTitle.main}</h2>
             <p className={`text-[11px] text-gray-400 leading-tight -mt-0.5 ${subCls}`}>{pageTitle.sub}</p>
+          </div>
+
+          {/* Language toggle */}
+          <div className="ml-auto flex bg-gray-100 rounded-lg p-0.5">
+            <button
+              onClick={() => setMode('en-km')}
+              className={`px-3 py-1 text-[11px] font-medium rounded-md transition-all ${
+                mode === 'en-km'
+                  ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <span className="en-text">EN</span> / <span className="km-text">ខ្មែរ</span>
+            </button>
+            <button
+              onClick={() => setMode('km-en')}
+              className={`px-3 py-1 text-[11px] font-medium rounded-md transition-all ${
+                mode === 'km-en'
+                  ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <span className="km-text">ខ្មែរ</span> / <span className="en-text">EN</span>
+            </button>
           </div>
         </header>
 

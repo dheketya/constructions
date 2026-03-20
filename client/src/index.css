@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'Khmer OS Siemreap';
+  src: url('/fonts/Siemreap.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   :root {
     --color-primary: #2563eb;
@@ -16,28 +24,18 @@
     --color-sidebar: #1e293b;
 
     --font-en: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    --font-km: 'Siemreap', 'Noto Sans Khmer', sans-serif;
+    --font-km: 'Khmer OS Siemreap', 'Noto Sans Khmer', sans-serif;
   }
 
   body {
     margin: 0;
     background-color: var(--color-bg);
     color: #1e293b;
-  }
-
-  /* Font mode: English primary */
-  body.font-en {
-    font-family: var(--font-en);
-  }
-  body.font-en .km-text {
     font-family: var(--font-km);
   }
 
-  /* Font mode: Khmer primary */
-  body.font-km {
+  /* Force Khmer OS Siemreap for all modes */
+  body, body.font-en, body.font-km {
     font-family: var(--font-km);
-  }
-  body.font-km .en-text {
-    font-family: var(--font-en);
   }
 }

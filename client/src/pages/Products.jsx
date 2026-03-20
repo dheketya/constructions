@@ -21,7 +21,6 @@ const emptyForm = {
   baseUnit: '',
   categoryId: '',
   reorderLevel: 0,
-  costPrice: 0,
   sellPrice: 0,
   location: '',
   unitConversions: [],
@@ -117,7 +116,6 @@ export default function Products() {
       baseUnit: product.baseUnit || '',
       categoryId: product.categoryId || '',
       reorderLevel: product.reorderLevel || 0,
-      costPrice: product.costPrice || 0,
       sellPrice: product.sellPrice || 0,
       location: product.location || '',
       unitConversions: product.unitConversions || [],
@@ -163,7 +161,6 @@ export default function Products() {
     saveMutation.mutate({
       ...form,
       reorderLevel: Number(form.reorderLevel),
-      costPrice: Number(form.costPrice),
       sellPrice: Number(form.sellPrice),
       categoryId: form.categoryId || undefined,
       unitConversions: form.unitConversions.map((uc) => ({
@@ -407,15 +404,7 @@ export default function Products() {
                 value={form.reorderLevel}
                 onChange={(e) => handleFormChange('reorderLevel', e.target.value)}
               />
-              <Input
-                label="Cost Price ($)"
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.costPrice}
-                onChange={(e) => handleFormChange('costPrice', e.target.value)}
-              />
-              <Input
+<Input
                 label="Sell Price ($)"
                 type="number"
                 min="0"
